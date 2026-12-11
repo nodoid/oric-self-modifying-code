@@ -1,3 +1,5 @@
+# Self-Modifying Code on the Oric
+
 ## The short version
 
 The Oric runs a 6502A at 1 MHz with no sprites, no hardware scrolling and no
