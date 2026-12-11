@@ -30,11 +30,8 @@ a conventional implementation on the Oric.
 
 ```
 .
-├── index.html               the Oric Articles landing page
-├── HTML/                    the five articles, rendered as web pages
-├── atj.css, oric.css        site stylesheet, and the page styles on top of it
-├── images/banner.jpg        the banner photograph
-├── tools/md2html.py         Markdown -> HTML
+├── LICENSE                  DILLIGAF
+├── README.md
 └── series/
     ├── 01-basics/           history and first steps
     ├── 02-operands/         patching addresses, the cost model
@@ -53,18 +50,6 @@ tools/         py65 harness shared by the tests
 tests/         headless checks
 z80/           (part 5 only) the reference Z80 listing
 ```
-
-## The website
-
-The Markdown here is the source of truth. `index.html` is the Oric Articles
-landing page and `HTML/` holds the five articles as web pages; both are rendered
-from the Markdown by `tools/md2html.py`:
-
-```sh
-python3 tools/md2html.py
-```
-
-Regenerate the pages after editing an article.
 
 ## Prerequisites
 

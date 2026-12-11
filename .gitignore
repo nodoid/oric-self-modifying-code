@@ -5,3 +5,11 @@ build/
 *.bin
 *.map
 *.lst
+
+# website files, kept on disk but not tracked
+/index.html
+/HTML/
+/images/
+/tools/
+/atj.css
+/oric.css
