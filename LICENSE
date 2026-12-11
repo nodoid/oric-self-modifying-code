@@ -1,0 +1,49 @@
+DILLIGAF PUBLIC LICENCE
+Do I Look Like I Give A Fuck
+Version 1.0, December 2026
+
+Copyright (c) 2026 Paul F. Johnson
+
+Everyone is permitted to copy and distribute verbatim or modified copies of
+this licence document, and changing it is allowed as long as the name is
+changed.
+
+DILLIGAF PUBLIC LICENCE
+TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
+
+0. You just DILLIGAF.
+
+   Do what you want with this work: the 6502 source, the linker configs, the
+   Makefiles, the tests, the tools, the articles and the web pages. Use it, copy
+   it, modify it, merge it, publish it, distribute it, sublicense it, sell it,
+   ship it inside a commercial product, or throw it away. No permission is
+   needed and no conditions are attached.
+
+1. NO WARRANTY
+
+   THIS WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+   ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+   WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.
+
+2. NO LIABILITY
+
+   If it crashes your Oric, corrupts your tape, fills your screen with garbage,
+   clobbers zero page, or turns out to be slower than the obvious loop, that is
+   your problem. Paul F. Johnson is not liable for any of it.
+
+3. ATTRIBUTION
+
+   Crediting the original author is welcome and entirely optional. Nothing in
+   this licence requires it, and nothing requires you to publish your changes,
+   document them, or tell anyone what you did.
+
+4. NO PATENTS, NO POLITICS
+
+   No contributor grants or reserves anything beyond paragraph 0. There is no
+   patent clause, no trademark clause and no copyleft. Do not use the author's
+   name to endorse your derivative work without asking him first.
+
+   DILLIGAF: Do I Look Like I Give A Fuck.

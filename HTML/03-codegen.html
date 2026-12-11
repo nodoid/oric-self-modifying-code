@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Part 3 — Writing Instructions | Self-Modifying Code on the Oric</title>
+<meta name="author" content="Paul F. Johnson"/>
+<meta name="description" content="Part 3 — Writing Instructions - part of the Self-Modifying Code on the Oric series."/>
+<link rel="stylesheet" href="../atj.css"/>
+<link rel="stylesheet" href="../oric.css"/>
+</head>
+<body>
+<div id="container">
+<div class="banner">
+<p class="banner-kicker">Self-Modifying Code on the Oric</p>
+<h1 class="banner-title">Part 3 — Writing Instructions</h1>
+</div>
+<div id="content">
+<p class="crumbs"><a href="../index.html">Oric Articles</a> &middot; <a href="02-operands.html">&larr; Patching Operands</a> &middot; <a href="04-game.html">A Game &rarr;</a></p>
+<p><em>Part 3 of 5. Previous: <a href="02-operands.html">Patching Operands</a> · Next: <a href="04-game.html">A Game</a></em></p>
+<hr>
+<p>Part 2 ended with a copy routine that patched its operands for every byte and
+took 55 cycles per byte to do it. The fix is not to patch faster. The fix is to
+write the addresses into the instruction stream once, as part of a routine that
+did not exist until the program needed it.</p>
+<p>This is code generation: the program builds machine code in a RAM buffer and then
+calls it. On a 6502 it is straightforward, because instructions are just bytes and
+the buffer is just memory.</p>
+<hr>
+<h2>The idea</h2>
+<p>A byte-for-byte copy is 16 bits of information per byte: where to read, where to
+write. An indexed loop keeps those 16 bits in zero page and pays for the
+indirection on every iteration. A generated copy bakes them into the instruction:</p>
+<pre><code>AD 00 90      LDA $9000
+8D 00 91      STA $9100
+AD 01 90      LDA $9001
+8D 01 91      STA $9101
+...
+60            RTS
+</code></pre>
+<p>Six bytes per copied byte, eight cycles per copied byte (four for the load, four
+for the store), and no loop, no counter, no pointer, no branch. For 32 bytes that
+is 274 cycles measured, against 615 for the indexed loop.</p>
+<p>The price is the generator: 5,309 cycles to emit those 32 bytes. Total for one
+run: 5,583 cycles. The loop wins for a single copy. The generated version wins
+from about the sixteenth run onwards:</p>
+<pre><code>break-even runs = generator cost / (loop cost - generated cost)
+                = 5309 / (615 - 274)
+                = 15.6
+</code></pre>
+<p>That number is the whole design rule for code generation on this machine.
+Generate code for routines that run every frame, every sprite, every scanline, or
+every level. Do not generate code for a one-shot copy; just use the loop.</p>
+<table>
+<thead>
+<tr>
+<th>32-byte copy</th>
+<th>Cycles</th>
+<th>Per byte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Generated: <code>gen_copy</code> + <code>execute</code></td>
+<td>5,583 (5,309 + 274)</td>
+<td>174 incl. generation</td>
+</tr>
+<tr>
+<td>Generated, reused</td>
+<td>274</td>
+<td>8.6</td>
+</tr>
+<tr>
+<td>Indexed loop <code>(zp),Y</code></td>
+<td>615</td>
+<td>19.2</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>The generator</h2>
+<p><code>src/codegen.s</code> has two emitters. <code>emit_abs</code> writes a three-byte instruction:</p>
+<pre><code class="language-asm">emit_abs:
+        ldy #0
+        sta (gen_ptr),y         ; opcode
+        iny
+        lda emit_addr
+        sta (gen_ptr),y         ; low byte
+        iny
+        lda emit_addr+1
+        sta (gen_ptr),y         ; high byte
+        iny
+        tya
+        clc
+        adc gen_ptr
+        sta gen_ptr
+        bcc emit_done
+        inc gen_ptr+1
+emit_done:
+        rts
+</code></pre>
+<p><code>gen_ptr</code> is the write cursor. <code>emit_addr</code> is the address the emitted
+instruction will use. A byte's worth of copy is two calls:</p>
+<pre><code class="language-asm">        txa                     ; emit_addr = src + i
+        clc
+        adc src
+        sta emit_addr
+        lda src+1
+        adc #0
+        sta emit_addr+1
+        lda #$AD                ; LDA absolute
+        jsr emit_abs
+
+        txa                     ; emit_addr = dst + i
+        clc
+        adc dst
+        sta emit_addr
+        lda dst+1
+        adc #0
+        sta emit_addr+1
+        lda #$8D                ; STA absolute
+        jsr emit_abs
+</code></pre>
+<p>The 16-bit arithmetic is the same low-byte-then-high-byte-with-carry pattern as
+Part 2, except that the destination is <code>emit_addr</code> rather than the operand of a
+live instruction. The generator is ordinary code; only its output is unusual.</p>
+<p><code>gen_fill</code> is the same shape with <code>LDA #value</code> instead of <code>LDA abs</code>, which is how
+you generate a fast memset for a particular value and length.</p>
+<p>The buffer is 512 bytes, enough for 64 copy pairs plus <code>RTS</code>. Six bytes per byte
+is a real constraint: a generated copy of a whole 8,000-byte screen would need
+48,000 bytes of code, which is why this technique is for small, hot routines and
+not for bulk transfers.</p>
+<hr>
+<h2>Calling generated code</h2>
+<p>The buffer is inside the program, in RAM, and it ends with <code>RTS</code>. So it is just a
+subroutine:</p>
+<pre><code class="language-asm">execute:
+        jsr codebuf
+        rts
+</code></pre>
+<p>The first time this happens, the CPU fetches opcodes from bytes that were <code>.res</code>
+zeros a moment ago. There is no cache to invalidate, no memory protection to
+disable, no instruction pipeline to flush. On a 6502 this is not a trick; it is
+the normal memory model.</p>
+<p>The generated code must be position-independent in the sense that it contains
+absolute addresses chosen by the generator, not labels resolved by the linker. In
+practice that means the generator has to know the addresses it is baking in, and
+the program has to know that the buffer is not going to move. Both are easy on a
+machine with no MMU and no relocatable loader.</p>
+<hr>
+<h2>Dispatch without indirection</h2>
+<p>The third routine, <code>select</code>, patches the operand of a <code>JMP</code>:</p>
+<pre><code class="language-asm">select:
+        cmp #1
+        beq sel_b
+        bcs sel_c
+        lda #&lt;handler_a
+        sta jmp_patch+1
+        lda #&gt;handler_a
+        sta jmp_patch+2
+        rts
+...
+call_selected:
+jmp_patch:
+        jmp handler_a
+</code></pre>
+<p>A patched <code>JMP abs</code> costs three cycles and needs no zero page. The alternatives
+are a jump table (four cycles for the indirect load plus the jump, plus a pointer)
+or <code>JMP (abs)</code> — which exists on the NMOS 6502 but has the famous page-boundary
+bug: if the pointer sits at <code>$xxFF</code>, the high byte is fetched from <code>$xx00</code>
+instead of the next page. Patching the operand avoids both.</p>
+<p>The same trick works for <code>JSR</code>, which is how the sprite engine in Part 5 enters a
+chosen row of its unrolled ladder. There is no <code>JSR (abs)</code> on the 6502, so a
+patched operand is the normal way to call a computed address.</p>
+<p>Dispatch is where self-modifying code most often pays for itself in real
+programs. The patch happens once per state change, and the saving happens on
+every call.</p>
+<hr>
+<h2>Where generated code belongs in a game</h2>
+<p>Three places, in order of value:</p>
+<ol>
+<li><strong>A renderer that runs every frame.</strong> If a sprite is drawn sixty times a
+   second, the 5,000-cycle generator cost disappears in two seconds.</li>
+<li><strong>A routine whose shape depends on data.</strong> A blitter for a 12-pixel-wide
+   sprite can be generated once per sprite type; a text renderer can have one
+   generated routine per character width.</li>
+<li><strong>A one-time transformation of the screen or a level.</strong> Generate a routine
+   that clears the playfield, draw the level with it, then reuse the buffer for
+   something else.</li>
+</ol>
+<p>It does not belong in a one-shot copy, a level loader, or anything whose cycle
+budget is already dominated by something else. The measured break-even is the
+test, and it is cheap to compute before writing the generator.</p>
+<p>There is a second, non-performance reason to generate code: it can be smaller
+than the general routine. A generated 8-row sprite blitter has no height check,
+no loop counter and no address arithmetic; it is just eight copies. On a machine
+where the whole game has to fit under the character set at <code>$9800</code>, that matters.</p>
+<hr>
+<h2>Testing generated code</h2>
+<p>The tests check the emitted bytes, not just the result:</p>
+<pre><code class="language-python">assert m.peek(code) == 0xAD, &quot;first emitted instruction is LDA abs&quot;
+assert m.peek(code + 3) == 0x8D, &quot;second emitted instruction is STA abs&quot;
+assert m.peek(code + 16 * 6) == 0x60, &quot;RTS terminates the generated code&quot;
+</code></pre>
+<p>Then they call <code>execute</code> and compare 16 bytes of output, and check that a guard
+byte after the destination survived. If the generator emits an instruction with
+the wrong length, the <code>RTS</code> lands in the wrong place and the test fails loudly
+instead of silently corrupting memory.</p>
+<p>The benchmark is part of the test suite too:</p>
+<pre><code>test_codegen: ok (32 bytes: generated 274 cycles = 8.6/byte, loop 615 = 19.2/byte)
+</code></pre>
+<p>Having the numbers in the test output means a future optimisation that makes the
+generator slower — or the generated code longer — shows up immediately.</p>
+<hr>
+<h2>Build and run</h2>
+<pre><code class="language-sh">make
+make test
+</code></pre>
+<p><code>build/codegen.bin</code> is linked at <code>$0500</code> like the others. The demo copies a
+16-byte table to <code>$2000</code>; on a real Oric that is inside the BASIC program area, so
+either run it from a machine-code loader or change <code>$2000</code> to a free buffer.</p>
+<hr>
+<h2>What is next</h2>
+<p>Part 4 puts all of this together in a game: a ball whose screen address lives
+inside the instruction that draws it, a paddle and a brick wall drawn by a
+patched store that walks down the screen, and a keyboard scanner that does not
+use the ROM. It also contains the two performance bugs that measuring found, and
+their fixes.</p>
+<p><em>Next: <a href="04-game.html">Part 4 — A Game</a></em></p>
+<p class="crumbs"><a href="../index.html">Back to the series index</a></p>
+</div>
+<div id="footer"><p class="copyright">Copyright 2011&ndash;2026 Paul F. Johnson</p></div>
+</div>
+</body>
+</html>

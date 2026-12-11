@@ -1,0 +1,7 @@
+.DS_Store
+
+# build products
+build/
+*.bin
+*.map
+*.lst
