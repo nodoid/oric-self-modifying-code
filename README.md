@@ -1,19 +1,3 @@
-# Self-Modifying Code on the Oric
-
-A five-part series on writing self-modifying 6502 code for the Oric-1 and Oric
-Atmos, with a source repository and runnable examples for every article.
-
-| # | Article | Repository | What it covers |
-|---|---|---|---|
-| 1 | [The 1 MHz Advantage](series/01-basics) | `01-basics` | History, the Oric memory map, the four basic moves, first programs |
-| 2 | [Patching Operands](series/02-operands) | `02-operands` | 16-bit operand patching, HIRES line drawing, the cost model |
-| 3 | [Writing Instructions](series/03-codegen) | `03-codegen` | Runtime code generation, benchmarks, patched-jump dispatch |
-| 4 | [A Game](series/04-game) | `04-game` | Oric Breaker: ball, paddle, bricks, keyboard, frame budget |
-| 5 | [Porting from the Spectrum](series/05-spectrum-port) | `05-spectrum-port` | Z80 patched-RET sprite ladder translated to 6502 |
-
-Each article is the `README.md` of its own directory, with its own source,
-linker config, Makefile and tests.
-
 ## The short version
 
 The Oric runs a 6502A at 1 MHz with no sprites, no hardware scrolling and no
