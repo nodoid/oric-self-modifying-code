@@ -26,7 +26,7 @@ a conventional implementation on the Oric.
     └── 05-spectrum-port/    the Z80 port, plus the Z80 reference listing
 ```
 
-Every repository has the same shape:
+Every article folder has the same shape:
 
 ```
 src/*.s        ca65 sources
